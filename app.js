@@ -203,8 +203,19 @@ $("#camClose").addEventListener("click", closeCamera);
 $("#camGallery").addEventListener("click", ()=>{ closeCamera(); $("#photo").click(); });
 $("#camShot").addEventListener("click", ()=>{
   const v = $("#camVideo"); if(!v.videoWidth) return;
-  const cv = document.createElement("canvas"); cv.width = v.videoWidth; cv.height = v.videoHeight;
-  cv.getContext("2d").drawImage(v, 0, 0);
+  // Crop to the circle the user sees: map it from the screen (video shown with object-fit: cover) to video pixels
+  const vw = v.videoWidth, vh = v.videoHeight;
+  const view = $("#camView").getBoundingClientRect(), fr = $("#camFrame").getBoundingClientRect();
+  const k = Math.max(view.width / vw, view.height / vh);                 // screen px per video px
+  const offX = (view.width - vw * k) / 2, offY = (view.height - vh * k) / 2;
+  const margin = fr.width * 0.08;                                          // keep a little around the plate
+  let size = (fr.width + margin * 2) / k;
+  let sx = (fr.left - view.left - margin - offX) / k, sy = (fr.top - view.top - margin - offY) / k;
+  size = Math.min(size, vw, vh);
+  sx = Math.max(0, Math.min(sx, vw - size)); sy = Math.max(0, Math.min(sy, vh - size));
+  const out = Math.round(Math.min(size, 1600));
+  const cv = document.createElement("canvas"); cv.width = out; cv.height = out;
+  cv.getContext("2d").drawImage(v, sx, sy, size, size, 0, 0, out, out);
   cv.toBlob(b=>{ closeCamera(); if(b) useFile(new File([b], "photo.jpg", {type:"image/jpeg"})); }, "image/jpeg", .9);
 });
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden && stream) closeCamera(); });

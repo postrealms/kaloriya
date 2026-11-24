@@ -219,9 +219,11 @@
 </div>
 
 <div class="cam" id="cam" hidden>
-  <video id="camVideo" playsinline muted autoplay></video>
-  <div class="frame" aria-hidden="true"></div>
-  <div class="camtip" data-i18n="cam.tip"></div>
+  <div class="cam-view" id="camView">
+    <video id="camVideo" playsinline muted autoplay></video>
+    <div class="frame" id="camFrame" aria-hidden="true"></div>
+    <div class="camtip" data-i18n="cam.tip"></div>
+  </div>
   <div class="bar">
     <button type="button" id="camClose" data-i18n="cancel">Скасувати</button>
     <button type="button" class="shutter" id="camShot" data-i18n-aria="cam.shot"></button>
