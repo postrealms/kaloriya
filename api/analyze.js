@@ -5,8 +5,12 @@
 //   CLAUDE_MODEL       optional — defaults to claude-sonnet-5-5
 //   SUPABASE_URL, SUPABASE_SECRET_KEY  — when both are set, analysis needs a signed-in user
 //   DAILY_LIMIT        optional — analyses per user per day, defaults to 15
+//   GUEST_LIMIT        optional — free analyses a day without an account, defaults to 3 (0 = sign-in only)
 
 import { authEnabled, DAILY_LIMIT, getUser, rpc, usedToday, keyProblem } from "./_sb.js";
+import { guestLimits, guestKeys, useGuest, refundGuest, guestUsedToday } from "./_guest.js";
+
+const GUEST = guestLimits(3);
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
 const MAX_IMAGE_B64 = 4_000_000;          // ~3 MB image; the client sends ~0.3–0.8 MB
@@ -80,6 +84,9 @@ export default async function handler(req, res) {
       const user = await getUser(req);
       out.signedIn = !!user;
       if (user) out.usage = { used: await usedToday(user.id).catch(() => 0), limit: DAILY_LIMIT };
+      out.guestLimit = GUEST.limit;
+      const keys = !user && GUEST.limit ? guestKeys(req) : null;
+      if (keys) out.guestUsage = { used: await guestUsedToday(keys).catch(() => 0), limit: GUEST.limit };
     }
     return res.status(200).json(out);
   }
@@ -87,10 +94,13 @@ export default async function handler(req, res) {
   if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ code: "server_config", error: "ANTHROPIC_API_KEY is not set" });
   if (!codeOk(req)) return res.status(401).json({ code: "code", error: "Access code required" });
 
-  let user = null;
+  let user = null, guest = null;
   if (authEnabled) {
     user = await getUser(req);
-    if (!user) return res.status(401).json({ code: "signin", error: "Sign-in required" });
+    if (!user) {
+      guest = GUEST.limit ? guestKeys(req) : null;
+      if (!guest) return res.status(401).json({ code: "signin", error: "Sign-in required" });
+    }
   }
   if (rateLimited(req)) return res.status(429).json({ code: "rate", error: "Too many requests" });
 
@@ -116,8 +126,14 @@ export default async function handler(req, res) {
     }
     if (used === null) return res.status(429).json({ code: "daily_limit", error: "Daily limit reached", usage: { used: DAILY_LIMIT, limit: DAILY_LIMIT } });
   }
+  if (guest) {
+    try { used = await useGuest(guest, GUEST); }
+    catch (e) { console.error("guest rpc failed", e.message); return res.status(500).json({ code: "server_config", error: "Guest tracking failed" }); }
+    if (used === null) return res.status(429).json({ code: "guest_limit", error: "Free analyses for today are used up", guestUsage: { used: GUEST.limit, limit: GUEST.limit } });
+  }
+  const refund = () => user ? rpc("refund_analysis", { p_user: user.id }).catch(() => {}) : guest ? refundGuest(guest) : null;
   const fail = async (status, payload) => {
-    if (user) await rpc("refund_analysis", { p_user: user.id }).catch(() => {});
+    await refund();
     return res.status(status).json(payload);
   };
 
@@ -159,8 +175,9 @@ export default async function handler(req, res) {
   const text = (data.content || []).filter(c => c.type === "text").map(c => c.text).join("\n");
   const json = extractJson(text);
   if (!json) return fail(502, { code: "parse", error: "Could not parse the response" });
-  if (json.error) { if (user) await rpc("refund_analysis", { p_user: user.id }).catch(() => {}); used = used && used - 1; }
+  if (json.error) { await refund(); used = used && used - 1; }
 
   if (user) json._usage = { used, limit: DAILY_LIMIT };
+  if (guest) json._guestUsage = { used, limit: GUEST.limit };
   return res.status(200).json(json);
 }

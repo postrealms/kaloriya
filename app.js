@@ -241,10 +241,23 @@ async function toJpeg(f, max, q){
 /* ---------- access code + API ---------- */
 const accessCode = () => ls.get("kaloriya.code") || "";
 let authRequired = false, usage = null;
+let guestLimit = 0, guestUsage = null;   // free analyses a day without an account (set by the server)
+
+/* A random id for this device, used only to count free analyses without an account */
+function guestId(){
+  let id = ls.get("kaloriya.guest");
+  if(!id || !/^[A-Za-z0-9-]{12,64}$/.test(id)){
+    id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+    ls.set("kaloriya.guest", id);
+  }
+  return id;
+}
+const guestLeft = () => guestLimit > 0 && (!guestUsage || guestUsage.used < guestUsage.limit);
 async function apiHeaders(extra){
   const h = {"x-access-code": accessCode(), ...(extra||{})};
   const tok = session ? await accessToken().catch(()=>null) : null;
   if(tok) h.Authorization = "Bearer " + tok;
+  else h["x-guest-id"] = guestId();
   return h;
 }
 async function checkAccess(){
@@ -255,6 +268,7 @@ async function checkAccess(){
     authRequired = !!j.authRequired;
     if(authRequired && session && j.signedIn === false){ saveSession(null); onAuthChange(); }
     usage = j.usage || null;
+    guestLimit = j.guestLimit || 0; guestUsage = j.guestUsage || null;
     window.appFeatures = j.features || {};
     window.Feedback?.setEnabled(!!window.appFeatures.feedback);
   }catch{ /* offline: let the user try later */ }
@@ -276,6 +290,7 @@ async function analyze(image, W, hint, signal){
   });
   const j = await res.json().catch(()=>({}));
   if(j.usage) { usage = j.usage; renderAuthState(); }
+  if(j._guestUsage || j.guestUsage){ guestUsage = j._guestUsage || j.guestUsage; delete j._guestUsage; renderAuthState(); }
   if(!res.ok){ const e = new Error(j.code || "generic"); e.status = res.status; e.code = j.code; e.detail = j.error || ""; throw e; }
   if(j._usage){ usage = j._usage; delete j._usage; renderAuthState(); }
   return j;
@@ -283,7 +298,7 @@ async function analyze(image, W, hint, signal){
 
 $("#go").addEventListener("click", async ()=>{
   const W = weight(); if(!file || !W || ctl) return;
-  if(authRequired && !session){ openAccount(); return; }
+  if(authRequired && !session && !guestLeft()){ openAccount(); return; }
   ctl = new AbortController(); refresh(); $("#stop").hidden = false; $("#nudge").hidden = true; $("#editLast").hidden = true; window.Feedback?.clear($("#fbResult"));
   setStatus(t("st.working"), false, true);
   const hint = $("#hintText").value.trim();
@@ -308,6 +323,7 @@ $("#go").addEventListener("click", async ()=>{
     else if(e.status === 401 && e.code === "signin"){ saveSession(null); onAuthChange(); setStatus(t("err.signin"), true); }
     else if(e.status === 401){ setStatus(t("err.code"), true); $("#gate").hidden = false; window.scrollTo({top:0}); }
     else if(e.code === "daily_limit") setStatus(t("err.daily_limit",{n: usage?.limit || ""}), true);
+    else if(e.code === "guest_limit"){ setStatus(t("err.guest_limit"), true); renderAuthState(); }
     else if(!e.status && !navigator.onLine) setStatus(t("st.offline"), true);
     else if(!e.status) setStatus(t("err.network"), true);
     else {
@@ -836,7 +852,11 @@ $("#settingsAccountBtn").addEventListener("click", openAccount);
 
 function renderAuthState(){
   const signedIn = !!session;
-  $("#signinCard").hidden = !(authRequired && !signedIn);
+  const guestOut = authRequired && !signedIn && guestLimit > 0 && !guestLeft();
+  $("#signinCard").hidden = !(authRequired && !signedIn && !guestLeft());
+  const sc = $("#signinCard");
+  sc.querySelector("h2").textContent = t(guestOut ? "acc.guestOutTitle" : "acc.needTitle");
+  sc.querySelector("p").textContent = t(guestOut ? "acc.guestOutText" : "acc.needText");
   $("#accOut").hidden = signedIn;
   $("#accIn").hidden = !signedIn;
   $("#accTitle").textContent = signedIn ? t("acc.title") : t("acc.signinTitle");
@@ -846,8 +866,10 @@ function renderAuthState(){
   }
   $("#settingsAccountText").textContent = signedIn ? (session.user?.email || "") : t("acc.guest");
   $("#settingsAccountBtn").textContent = signedIn ? t("acc.manage") : t("acc.signin");
-  $("#usageLine").textContent = signedIn && usage ? t("acc.usage",{u:usage.used, l:usage.limit}) : "";
-  $("#usageLine").hidden = !(signedIn && usage);
+  const guestLine = !signedIn && authRequired && guestLimit > 0 && guestUsage;
+  $("#usageLine").textContent = signedIn && usage ? t("acc.usage",{u:usage.used, l:usage.limit})
+    : guestLine ? t("acc.guestUsage",{u:guestUsage.used, l:guestUsage.limit}) : "";
+  $("#usageLine").hidden = !((signedIn && usage) || guestLine);
 }
 
 async function onAuthChange(justSignedIn){

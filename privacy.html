@@ -37,7 +37,7 @@
   <!-- ========== УКРАЇНСЬКА ========== -->
   <article lang="uk" data-lang="uk">
     <h1>Політика конфіденційності «Калорії»</h1>
-    <p class="upd">Редакція від 28 жовтня 2026 року</p>
+    <p class="upd">Редакція від 19 грудня 2026 року</p>
 
     <p>«Калорія» — застосунок, який оцінює калорійність і склад страви за фото. Тут коротко і без юридичних хитрощів описано, які дані ми збираємо, навіщо, де вони зберігаються і як їх видалити.</p>
 
@@ -51,9 +51,10 @@
       <li><b>Результати аналізу.</b> Назва страви, інгредієнти, вага, калорії, БЖВ, твоя підказка до фото і твої правки.</li>
       <li><b>Налаштування.</b> Денна ціль калорій і мова інтерфейсу.</li>
       <li><b>Лічильник аналізів.</b> Скільки аналізів ти зробив за день, щоб дотримуватися денного ліміту.</li>
+      <li><b>Лічильник безкоштовних аналізів без акаунта.</b> Щоб рахувати їх, телефон отримує випадковий ідентифікатор. Сервер зберігає лише незворотні хеші цього ідентифікатора й IP-адреси разом із кількістю аналізів за день і видаляє їх через кілька днів.</li>
       <li><b>Технічні дані.</b> IP-адреса і час запиту в журналах хостингу. IP також короткочасно використовується в пам'яті сервера, щоб обмежувати надто часті запити.</li>
     </ul>
-    <p>Ми не збираємо геолокацію, контакти, рекламні ідентифікатори і не використовуємо рекламні чи аналітичні трекери.</p>
+    <p>Ми не збираємо геолокацію, контакти, рекламні ідентифікатори і не використовуємо рекламні трекери. Кількість відвідувань рахує Vercel Web Analytics: без cookies і без збору персональних даних.</p>
 
     <h2>Навіщо</h2>
     <ul>
@@ -69,7 +70,7 @@
       <tr><th>Сервіс</th><th>Для чого</th><th>Які дані</th></tr>
       <tr><td>Anthropic (Claude API)</td><td>Розпізнавання страви на фото, калорійність доданих інгредієнтів</td><td>Фото, вага, підказка, назва інгредієнта</td></tr>
       <tr><td>Supabase</td><td>Акаунти і база даних, сховище мініатюр</td><td>Email, історія, мініатюри, ціль, мова, лічильник</td></tr>
-      <tr><td>Vercel</td><td>Хостинг застосунку і серверних функцій</td><td>Технічні журнали запитів</td></tr>
+      <tr><td>Vercel</td><td>Хостинг застосунку і серверних функцій</td><td>Технічні журнали запитів, знеособлена статистика відвідувань</td></tr>
       <tr><td>Google (Gmail)</td><td>Надсилання листа з кодом входу</td><td>Email, текст листа</td></tr>
       <tr><td>Google Fonts</td><td>Шрифти інтерфейсу</td><td>IP-адреса під час завантаження шрифтів</td></tr>
     </table></div>
@@ -102,7 +103,7 @@
   <!-- ========== ENGLISH ========== -->
   <article lang="en" data-lang="en" hidden>
     <h1>Kaloriya privacy policy</h1>
-    <p class="upd">Last updated 28 October 2026</p>
+    <p class="upd">Last updated 19 December 2026</p>
 
     <p>Kaloriya is an app that estimates the calories and composition of a meal from a photo. This page explains, briefly and plainly, what data we collect, why, where it is stored and how to delete it.</p>
 
@@ -116,9 +117,10 @@
       <li><b>Analysis results.</b> Meal name, ingredients, weight, calories, macros, your photo hint and your edits.</li>
       <li><b>Settings.</b> Your daily calorie goal and interface language.</li>
       <li><b>Analysis counter.</b> How many analyses you ran today, to apply the daily limit.</li>
+      <li><b>Free analyses without an account.</b> To count them, your phone gets a random ID. The server stores only one-way hashes of that ID and of your IP address, with the number of analyses that day, and deletes them after a few days.</li>
       <li><b>Technical data.</b> IP address and request time in hosting logs. The IP is also held briefly in server memory to limit excessive requests.</li>
     </ul>
-    <p>We don't collect location, contacts or advertising IDs, and we don't use advertising or analytics trackers.</p>
+    <p>We don't collect location, contacts or advertising IDs, and we don't use advertising trackers. Visits are counted by Vercel Web Analytics, without cookies and without collecting personal data.</p>
 
     <h2>Why</h2>
     <ul>
@@ -134,7 +136,7 @@
       <tr><th>Service</th><th>Purpose</th><th>Data</th></tr>
       <tr><td>Anthropic (Claude API)</td><td>Recognising the meal in the photo, calories for added ingredients</td><td>Photo, weight, hint, ingredient name</td></tr>
       <tr><td>Supabase</td><td>Accounts, database, thumbnail storage</td><td>Email, history, thumbnails, goal, language, counter</td></tr>
-      <tr><td>Vercel</td><td>Hosting the app and server functions</td><td>Technical request logs</td></tr>
+      <tr><td>Vercel</td><td>Hosting the app and server functions</td><td>Technical request logs, anonymous visit statistics</td></tr>
       <tr><td>Google (Gmail)</td><td>Sending the sign-in code email</td><td>Email address, email text</td></tr>
       <tr><td>Google Fonts</td><td>Interface fonts</td><td>IP address when fonts load</td></tr>
     </table></div>

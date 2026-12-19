@@ -2,6 +2,7 @@
 // Text-only, fast model, does not count towards the daily photo-analysis limit.
 //   CLAUDE_FAST_MODEL  optional — defaults to claude-haiku-5-5
 import { authEnabled, getUser } from "./_sb.js";
+import { guestLimits, guestKeys } from "./_guest.js";
 
 const MODEL = process.env.CLAUDE_FAST_MODEL || "claude-haiku-5-5";
 const RATE = { windowMs: 60_000, max: 20 };
@@ -40,7 +41,8 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ code: "generic", error: "Method not allowed" });
   if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ code: "server_config", error: "ANTHROPIC_API_KEY is not set" });
   if (!codeOk(req)) return res.status(401).json({ code: "code", error: "Access code required" });
-  if (authEnabled && !(await getUser(req))) return res.status(401).json({ code: "signin", error: "Sign-in required" });
+  // Guests may fix an ingredient in their own analysis too (fast model, rate-limited below)
+  if (authEnabled && !(await getUser(req)) && !(guestLimits(3).limit && guestKeys(req))) return res.status(401).json({ code: "signin", error: "Sign-in required" });
   if (rateLimited(req)) return res.status(429).json({ code: "rate", error: "Too many requests" });
 
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
